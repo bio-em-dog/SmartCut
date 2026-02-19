@@ -46,5 +46,9 @@ faces/
 logs/
 *.log
 
+# Models (download separately, keep only put_models_here)
+models/*
+!models/put_models_here
+
 # Test workspace
 test_workspace/
