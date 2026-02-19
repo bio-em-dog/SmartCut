@@ -1,0 +1,85 @@
+# SmartCut Configuration File
+# 
+# This is the default configuration for SmartCut.
+# Copy this file and modify as needed for your setup.
+#
+# Usage:
+#   smartcut init --preset accurate
+
+version: "1.0"
+
+# Stage 1: Shot Segmentation
+# Detects shot boundaries in video
+stage1:
+  model:
+    name: "transnetv2"           # Model name: transnetv2, pyscenedetect
+    model_path: ""             # Path to model weights (leave empty to use default: package models folder)
+    device: "cuda"                # Device: cuda, cpu
+  parameters:
+    threshold: 0.5               # Detection threshold (0-1), lower = more sensitive
+    max_shot_length: 900         # Maximum shot length in seconds (splits longer shots)
+
+# Stage 2: Person Discovery
+# Detects faces, extracts features, and clusters them
+stage2:
+  face_detection:
+    model: "retinaface"          # Face detection model: retinaface, mtcnn
+    model_path: ""              # Path to model weights (leave empty to use default)
+    backbone: "resnet50"         # Model backbone
+    confidence_threshold: 0.8    # Minimum confidence for face detection
+    
+  feature_extraction:
+    model: "lbph"             # Feature extraction model: lbph, mobilefacenet
+    model_path: ""              # Path to model weights (leave empty to use default)
+    feature_dim: 128             # Feature vector dimension (128)
+    
+  clustering:
+    algorithm: "hierarchical"    # Clustering algorithm: hierarchical, dbscan, hdbscan
+    linkage: "average"           # Linkage method: ward, complete, average
+    threshold: 0.45              # Clustering threshold (cosine similarity, 0-1), lower = more lenient
+    sample_rate: 15               # Frames to sample per shot
+
+# Stage 3: Segment Tracking
+# Finds all appearances of target person
+stage3:
+  # Target person clusters (set automatically by stage3, can be multiple)
+  # Example: ["c184", "c200"]
+  target_clusters: []
+  
+  matching:
+    algorithm: "cosine"          # Matching algorithm: cosine, euclidean
+    threshold: 0.8              # Similarity threshold for matching (0-1)
+    top_k: 8                     # Number of templates to use for voting
+    model_path: ""              # Path to model weights (leave empty to use default)
+    
+  filtering:
+    min_duration: 1.0            # Minimum segment duration in seconds
+    merge_gap: 1.0               # Merge segments with gap less than this (seconds)
+
+# Output Settings
+output:
+  format: "mp4"                  # Output video format
+  codec: "h264"                  # Video codec
+  quality: "high"                # Quality preset: low, medium, high
+  export_edl: true               # Export EDL file for professional editors
+  export_xml: false              # Export XML file (DaVinci Resolve, Premiere)
+
+# Performance Settings
+performance:
+  batch_size: 32                 # Batch size for inference
+  num_workers: 4                 # Number of data loading workers
+  gpu_memory_fraction: 0.8       # Fraction of GPU memory to use (0-1]
+
+# Cache Settings
+# Frame caching can significantly speed up repeated runs
+cache:
+  extract_frames: false          # Extract all frames to local directory
+  frames_dir: "frames/"          # Directory to store extracted frames
+
+# Logging Settings
+logging:
+  level: "INFO"                  # Log level: DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/smartcut.log"      # Log file path (null for console only)
+  max_size: "100MB"              # Max log file size
+  backup_count: 5                # Number of backup log files

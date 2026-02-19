@@ -1,0 +1,83 @@
+# SmartCut Lightweight Configuration
+# Optimized for low-end hardware and faster development
+#
+# Usage:
+#   smartcut init --preset lightweight
+
+version: "1.0"
+
+# Stage 1: Shot Segmentation
+# Uses PySceneDetect (traditional algorithms) - no model needed
+stage1:
+  model:
+    name: "pyscenedetect"         # Model name: transnetv2, pyscenedetect
+    model_path: ""                # No model file needed for pyscenedetect
+    device: "cpu"                # Device: cuda, cpu
+  parameters:
+    threshold: 0.8               # Detection threshold (0-1), higher = faster
+    max_shot_length: 900         # Maximum shot length in seconds
+
+# Stage 2: Person Discovery
+# Uses lightweight models: YOLOv8 Face + LBPH
+stage2:
+  face_detection:
+    model: "yolov8_face"        # Face detection model: retinaface, dlib_hog, mtcnn, yunet, yolov8_face
+    model_path: ""              # Path to model weights (leave empty to use default)
+    backbone: "yolov8"          # Model backbone
+    confidence_threshold: 0.5    # Minimum confidence for face detection
+    
+  feature_extraction:
+    model: "lbph"               # Feature extraction model: lbph, mobilefacenet
+    model_path: ""              # Path to model weights (leave empty to use default)
+    feature_dim: 128             # Feature vector dimension
+    
+  clustering:
+    algorithm: "hierarchical"    # Clustering algorithm: hierarchical, dbscan, hdbscan
+    linkage: "average"           # Linkage method: ward, complete, average
+    threshold: 0.65             # Clustering threshold (cosine similarity, 0-1)
+    sample_rate: 8               # Frames to sample per shot
+
+# Stage 3: Segment Tracking
+# Quick mode with fewer templates
+stage3:
+  # Target person clusters (set automatically by stage3, can be multiple)
+  # Example: ["c184", "c200"]
+  target_clusters: []
+  
+  matching:
+    algorithm: "cosine"          # Matching algorithm: cosine, euclidean
+    threshold: 0.8              # Similarity threshold for matching (0-1)
+    top_k: 3                    # Number of templates to use for voting
+    model_path: ""              # Path to model weights (leave empty to use default)
+    
+  filtering:
+    min_duration: 1.0            # Minimum segment duration in seconds
+    merge_gap: 2.0              # Merge segments with gap less than this (seconds)
+
+# Output Settings
+output:
+  format: "mp4"                  # Output video format
+  codec: "h264"                  # Video codec
+  quality: "medium"              # Quality preset: low, medium, high
+  export_edl: false              # Export EDL file for professional editors
+  export_xml: false              # Export XML file (DaVinci Resolve, Premiere)
+
+# Performance Settings
+performance:
+  batch_size: 16                 # Batch size for inference
+  num_workers: 2                 # Number of data loading workers
+  gpu_memory_fraction: 0.5       # Fraction of GPU memory to use (0-1)
+
+# Cache Settings
+# Frame caching can significantly speed up repeated runs
+cache:
+  extract_frames: false          # Extract all frames to local directory
+  frames_dir: "frames/"          # Directory to store extracted frames
+
+# Logging Settings
+logging:
+  level: "INFO"                  # Log level: DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/smartcut.log"      # Log file path (null for console only)
+  max_size: "100MB"              # Max log file size
+  backup_count: 5                # Number of backup log files
